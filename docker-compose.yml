@@ -1,0 +1,70 @@
+services:
+  nginx:
+    image: nginx:1.27
+    container_name: lemp_nginx
+    ports:
+      - "4001:80"
+    volumes:
+      - ./app:/var/www/html
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - php
+    networks:
+      - frontend
+      - backend
+
+  php:
+    build: .
+    container_name: lemp_php
+    volumes:
+      - ./app:/var/www/html
+    secrets:
+      - mysql_password
+    networks:
+      - backend
+
+  mysql:
+    image: mysql:8.4
+    container_name: lemp_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
+      MYSQL_DATABASE: testdb
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD_FILE: /run/secrets/mysql_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    secrets:
+      - mysql_root_password
+      - mysql_password
+    networks:
+      - backend
+
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    container_name: lemp_phpmyadmin
+    restart: always
+    ports:
+      - "6001:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    depends_on:
+      - mysql
+    networks:
+      - frontend
+      - backend
+
+volumes:
+  mysql_data:
+
+networks:
+  frontend:
+  backend:
+
+secrets:
+  mysql_root_password:
+    file: ./secrets/mysql_root_password.txt
+  mysql_password:
+    file: ./secrets/mysql_password.txt
